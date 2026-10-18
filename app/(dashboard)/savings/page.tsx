@@ -1,10 +1,11 @@
 ﻿'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Landmark, Plus, ArrowUpRight, ArrowDownLeft, History, Users, Trash2, Edit2, ShieldAlert } from 'lucide-react';
+import { Landmark, Plus, ArrowUpRight, ArrowDownLeft, History, Trash2, Edit2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/components/providers/ToastProvider';
@@ -33,7 +34,7 @@ export default function SavingsPage() {
   const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
   const [actionType, setActionType] = useState<'contribute' | 'withdraw'>('contribute');
   const [actionAmount, setActionAmount] = useState('');
-  const [actionNotes, setActionNotes] = useState('');
+  const [actionDate, setActionDate] = useState(new Date().toISOString().split('T')[0]);
 
   // History Log Modal
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
@@ -111,12 +112,12 @@ export default function SavingsPage() {
     try {
       await apiClient.post(`/savings/${selectedGoalId}/${endpoint}`, {
         amount: parseFloat(actionAmount),
-        notes: actionNotes,
+        date: actionDate,
       });
       toast('success', `Berhasil melakukan ${actionType === 'contribute' ? 'setoran' : 'penarikan'} tabungan`);
       setIsActionModalOpen(false);
       setActionAmount('');
-      setActionNotes('');
+      setActionDate(new Date().toISOString().split('T')[0]);
       fetchGoals();
     } catch (err: any) {
       toast('error', err.message || 'Gagal memproses transaksi tabungan');
@@ -328,12 +329,11 @@ export default function SavingsPage() {
             required
           />
 
-          <Input
-            label="Catatan (Opsional)"
-            type="text"
-            placeholder="Contoh: Setoran gajian bulan ini"
-            value={actionNotes}
-            onChange={(e) => setActionNotes(e.target.value)}
+          <DatePicker
+            label="Tanggal"
+            value={actionDate}
+            onChange={(val) => setActionDate(val)}
+            required
           />
 
           <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
@@ -357,24 +357,28 @@ export default function SavingsPage() {
           {contributions.length === 0 ? (
             <p className="text-xs text-center py-6 text-slate-400">Belum ada riwayat mutasi tabungan.</p>
           ) : (
-            contributions.map((c) => (
-              <div
-                key={c.id}
-                className="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-900/80 text-xs"
-              >
-                <div>
-                  <p className="font-bold text-slate-900 dark:text-slate-100">{c.user?.name || 'Kontributor'}</p>
-                  <p className="text-[11px] text-slate-400">{c.notes || formatDate(c.created_at || '')}</p>
-                </div>
-                <span
-                  className={`font-black ${
-                    c.type === 'withdraw' ? 'text-rose-500' : 'text-emerald-500'
-                  }`}
+            contributions.map((c) => {
+              const isWithdraw = c.type === 'out';
+              const name = c.user?.name || c.contributor_name || 'Kontributor';
+              return (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-900/80 text-xs"
                 >
-                  {c.type === 'withdraw' ? '-' : '+'} {formatIDR(Number(c.amount))}
-                </span>
-              </div>
-            ))
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-slate-900 dark:text-slate-100">{name}</p>
+                    <p className="text-[11px] text-slate-400">{formatDate(c.date || c.created_at || '')}</p>
+                  </div>
+                  <span
+                    className={`font-black shrink-0 ml-2 ${
+                      isWithdraw ? 'text-rose-500' : 'text-emerald-500'
+                    }`}
+                  >
+                    {isWithdraw ? '-' : '+'} {formatIDR(Number(c.amount))}
+                  </span>
+                </div>
+              );
+            })
           )}
         </div>
       </Modal>

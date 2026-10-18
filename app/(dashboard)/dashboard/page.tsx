@@ -742,11 +742,11 @@ export default function DashboardPage() {
                   <div>
                     <p className="text-xs font-bold text-slate-900 dark:text-slate-100">{agenda.title}</p>
                     <p className="text-[11px] text-slate-400">
-                      {formatDate(agenda.start_date)} - {agenda.description || 'Tanpa deskripsi'}
+                      {agenda.start_date ? formatDate(agenda.start_date) : 'Belum ada waktu'} - {agenda.description || 'Tanpa deskripsi'}
                     </p>
                   </div>
-                  <Badge variant={agenda.status === 'completed' || agenda.status === 'terlaksana' ? 'success' : 'warning'}>
-                    {agenda.status === 'completed' || agenda.status === 'terlaksana' ? 'Selesai' : 'Pending'}
+                  <Badge variant={agenda.status === 'completed' ? 'success' : agenda.status === 'cancelled' ? 'danger' : 'warning'}>
+                    {agenda.status === 'completed' ? 'Selesai' : agenda.status === 'cancelled' ? 'Batal' : 'Pending'}
                   </Badge>
                 </div>
               ))

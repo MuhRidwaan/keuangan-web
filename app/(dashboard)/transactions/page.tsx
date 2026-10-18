@@ -22,6 +22,8 @@ import * as XLSX from 'xlsx';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Select } from '@/components/ui/Input';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/components/providers/ToastProvider';
@@ -310,12 +312,28 @@ export default function TransactionsPage() {
           </div>
 
           {/* Filter Category */}
-          <Select
+          <SearchableSelect
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            options={[
-              { value: 'all', label: 'Semua Kategori' },
-              ...categories.map((c) => ({ value: c.id, label: `${c.name} (${c.type === 'income' ? '+' : '-'})` })),
+            onChange={(val) => setCategoryFilter(val)}
+            placeholder="Semua Kategori"
+            searchPlaceholder="Cari kategori..."
+            groups={[
+              {
+                label: 'Umum',
+                options: [{ value: 'all', label: 'Semua Kategori' }],
+              },
+              {
+                label: 'Pemasukan (+)',
+                options: categories
+                  .filter((c) => c.type === 'income')
+                  .map((c) => ({ value: c.id, label: c.name })),
+              },
+              {
+                label: 'Pengeluaran (-)',
+                options: categories
+                  .filter((c) => c.type === 'expense')
+                  .map((c) => ({ value: c.id, label: c.name })),
+              },
             ]}
           />
 
@@ -331,21 +349,17 @@ export default function TransactionsPage() {
           />
 
           {/* Filter Start Date */}
-          <Input
-            type="date"
+          <DatePicker
             placeholder="Dari Tanggal"
             value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            title="Dari Tanggal"
+            onChange={(val) => setStartDate(val)}
           />
 
           {/* Filter End Date */}
-          <Input
-            type="date"
+          <DatePicker
             placeholder="Sampai Tanggal"
             value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            title="Sampai Tanggal"
+            onChange={(val) => setEndDate(val)}
           />
         </div>
 
@@ -525,14 +539,26 @@ export default function TransactionsPage() {
         title={editingTx ? 'Edit Transaksi' : 'Tambah Transaksi Baru'}
       >
         <form onSubmit={handleSaveTransaction} className="space-y-4">
-          <Select
+          <SearchableSelect
             label="Kategori"
             value={formData.category_id}
-            onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
-            options={categories.map((c) => ({
-              value: c.id,
-              label: `${c.name} (${c.type === 'income' ? 'Pemasukan +' : 'Pengeluaran -'})`,
-            }))}
+            onChange={(val) => setFormData({ ...formData, category_id: val })}
+            placeholder="Pilih kategori..."
+            searchPlaceholder="Cari kategori..."
+            groups={[
+              {
+                label: 'Pemasukan (+)',
+                options: categories
+                  .filter((c) => c.type === 'income')
+                  .map((c) => ({ value: c.id, label: c.name })),
+              },
+              {
+                label: 'Pengeluaran (-)',
+                options: categories
+                  .filter((c) => c.type === 'expense')
+                  .map((c) => ({ value: c.id, label: c.name })),
+              },
+            ]}
             required
           />
 
@@ -545,11 +571,10 @@ export default function TransactionsPage() {
             required
           />
 
-          <Input
+          <DatePicker
             label="Tanggal"
-            type="date"
             value={formData.date}
-            onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+            onChange={(val) => setFormData({ ...formData, date: val })}
             required
           />
 

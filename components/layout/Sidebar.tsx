@@ -20,6 +20,7 @@ import {
   BarChart3,
   FileSpreadsheet,
   Smartphone,
+  HeartHandshake,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/auth';
@@ -45,6 +46,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
     { name: 'Budget Bulanan', href: '/budget', icon: Wallet },
     { name: 'Laporan Keuangan', href: '/reports', icon: TrendingUp },
     { name: 'Agenda & Jadwal', href: '/agendas', icon: CalendarDays },
+    { name: 'Wedding Planner', href: '/wedding', icon: HeartHandshake },
     { name: 'Tabungan Bersama', href: '/savings', icon: Landmark },
     { name: 'Pusat Kontak', href: '/contacts', icon: Users },
     { name: 'Pengaturan', href: '/settings', icon: Settings },
