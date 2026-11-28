@@ -1,8 +1,7 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Sun, Moon, Bell, User as UserIcon, LogOut, ShieldCheck, Menu } from 'lucide-react';
-import { useTheme } from '@/components/providers/ThemeProvider';
+import { Bell, User as UserIcon, LogOut, ShieldCheck, Menu } from 'lucide-react';
 import { auth } from '@/lib/auth';
 import { User, Notification } from '@/lib/types';
 import { apiClient } from '@/lib/api';
@@ -12,7 +11,6 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
-  const { theme, toggleTheme } = useTheme();
   const [user, setUser] = useState<User | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
@@ -70,15 +68,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
       </div>
 
       <div className="flex items-center gap-3">
-        {/* Theme Toggle Button */}
-        <button
-          onClick={toggleTheme}
-          className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-          title="Ubah Tema (Gelap/Terang)"
-        >
-          {theme === 'dark' ? <Sun className="h-5 w-5 text-amber-400" /> : <Moon className="h-5 w-5 text-indigo-600" />}
-        </button>
-
         {/* Notifications Dropdown */}
         <div className="relative">
           <button

@@ -156,7 +156,7 @@ export default function WeddingPlannerPage() {
     try {
       const res = await weddingApi.getWedding();
       setData(res);
-      if (res.wedding) {
+      if (res?.wedding) {
         setWeddingForm({
           title: res.wedding.title || '',
           bride_name: res.wedding.bride_name || '',
@@ -214,6 +214,25 @@ export default function WeddingPlannerPage() {
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleDeleteWedding = () => {
+    if (!data?.wedding) return;
+    setDeleteModal({
+      isOpen: true,
+      title: 'Hapus Project Wedding Planner',
+      itemName: data.wedding.title || `${data.wedding.bride_name} & ${data.wedding.groom_name}`,
+      onConfirm: async () => {
+        try {
+          const res = await weddingApi.deleteWedding(data.wedding.id);
+          setData(res);
+          setDeleteModal((prev) => ({ ...prev, isOpen: false }));
+          toast('success', 'Project Wedding Planner berhasil dihapus');
+        } catch {
+          toast('error', 'Gagal menghapus Wedding Planner (hanya owner yang dapat menghapus)');
+        }
+      },
+    });
   };
 
   // --- Handlers: Checklist ---
@@ -691,8 +710,79 @@ export default function WeddingPlannerPage() {
     });
   };
 
-  if (loading || !data) {
+  const handleCreateWedding = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+    try {
+      const res = await weddingApi.createWedding({
+        title: weddingForm.title,
+        bride_name: weddingForm.bride_name,
+        groom_name: weddingForm.groom_name,
+        wedding_date: new Date(weddingForm.wedding_date).toISOString(),
+        venue_name: weddingForm.venue_name || undefined,
+        total_budget: parseFloat(weddingForm.total_budget) || 0,
+        notes: weddingForm.notes || undefined,
+        seed_template: true,
+      });
+      setData(res);
+      setIsEditWeddingOpen(false);
+      toast('success', 'Project Wedding Planner berhasil dibuat');
+    } catch {
+      toast('error', 'Gagal membuat Project Wedding Planner');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (loading) {
     return <PageSkeleton />;
+  }
+
+  if (!data || !data.wedding) {
+    return (
+      <div className="max-w-2xl mx-auto py-12 px-4 animate-in fade-in duration-300">
+        <div className="glass-card rounded-3xl border border-amber-500/20 p-8 text-center space-y-6">
+          <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+            <Sparkles className="h-8 w-8 text-amber-500" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-2xl font-extrabold font-serif text-slate-900 dark:text-slate-100">
+              Belum Ada Project Wedding Planner
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Mulai rencanakan pernikahan Anda: kelola checklist persiapan, anggaran, daftar tamu, vendor, hingga jadwal rundown acara.
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              setWeddingForm({
+                title: '',
+                bride_name: '',
+                groom_name: '',
+                wedding_date: new Date(Date.now() + 180 * 86400000).toISOString().slice(0, 10),
+                venue_name: '',
+                total_budget: '',
+                notes: '',
+              });
+              setIsEditWeddingOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-lg shadow-amber-600/25 transition-all"
+          >
+            <Sparkles className="h-4 w-4" />
+            Buat Project Wedding Planner
+          </button>
+        </div>
+
+        <EditWeddingModal
+          isOpen={isEditWeddingOpen}
+          onClose={() => setIsEditWeddingOpen(false)}
+          formData={weddingForm}
+          setFormData={setWeddingForm}
+          onSave={handleCreateWedding}
+          isSaving={isSaving}
+        />
+      </div>
+    );
   }
 
   const { wedding, stats } = data;
@@ -713,6 +803,7 @@ export default function WeddingPlannerPage() {
         wedding={wedding}
         stats={stats}
         onEditWedding={handleOpenEditWedding}
+        onDeleteWedding={handleDeleteWedding}
       />
 
       {/* Tabs Navigation */}

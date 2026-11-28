@@ -51,6 +51,7 @@ export default function DashboardPage() {
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [loading, setLoading] = useState(true);
   const [chartTimeframe, setChartTimeframe] = useState<'daily' | 'monthly'>('daily');
+  const [selectedChartYear, setSelectedChartYear] = useState<number>(new Date().getFullYear());
   const [categoryChartType, setCategoryChartType] = useState<'all' | 'expense' | 'income'>('all');
   const [categoryChartMode, setCategoryChartMode] = useState<'bar' | 'line'>('line');
 
@@ -159,10 +160,27 @@ export default function DashboardPage() {
     })
     .sort((a, b) => b.amount - a.amount);
 
+  const availableYears = Array.from(
+    new Set([
+      new Date().getFullYear(),
+      ...transactions
+        .map((t) => (t.date ? Number(t.date.slice(0, 4)) : NaN))
+        .filter((y) => !isNaN(y) && y > 1900),
+    ])
+  ).sort((a, b) => b - a);
+
+  const chartSourceTransactions =
+    chartTimeframe === 'daily'
+      ? filteredTransactions
+      : transactions.filter((t) => {
+          const rawDate = t.date ? t.date.split('T')[0] : '';
+          return rawDate.startsWith(`${selectedChartYear}-`);
+        });
+
   // Category Trend Data for Line Chart (by date/month)
   const uniqueCategories = Array.from(
     new Set(
-      filteredTransactions
+      chartSourceTransactions
         .filter((t) => {
           if (categoryChartType === 'expense') return t.category?.type === 'expense';
           if (categoryChartType === 'income') return t.category?.type === 'income';
@@ -173,7 +191,20 @@ export default function DashboardPage() {
   );
 
   const categoryTrendMap: Record<string, { dateKey: string; label: string; [catName: string]: any }> = {};
-  filteredTransactions.forEach((tx) => {
+  if (chartTimeframe === 'monthly') {
+    for (let m = 0; m < 12; m++) {
+      const monthKey = `${selectedChartYear}-${String(m + 1).padStart(2, '0')}`;
+      const label = new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(
+        new Date(selectedChartYear, m, 1)
+      );
+      categoryTrendMap[monthKey] = { dateKey: monthKey, label };
+      uniqueCategories.forEach((cat) => {
+        categoryTrendMap[monthKey][cat] = 0;
+      });
+    }
+  }
+
+  chartSourceTransactions.forEach((tx) => {
     if (categoryChartType === 'expense' && tx.category?.type !== 'expense') return;
     if (categoryChartType === 'income' && tx.category?.type !== 'income') return;
 
@@ -190,10 +221,13 @@ export default function DashboardPage() {
         ? rawDate
         : new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(d);
     } else {
-      const d = new Date(rawDate);
-      if (isNaN(d.getTime())) return;
-      dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      label = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' }).format(d);
+      const monthPart = rawDate.slice(0, 7);
+      const monthIndex = Number(monthPart.slice(5, 7)) - 1;
+      if (isNaN(monthIndex) || monthIndex < 0 || monthIndex > 11) return;
+      dateKey = monthPart;
+      label = new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(
+        new Date(selectedChartYear, monthIndex, 1)
+      );
     }
 
     if (!categoryTrendMap[dateKey]) {
@@ -240,19 +274,22 @@ export default function DashboardPage() {
       Pengeluaran: item.Pengeluaran,
     }));
 
-  // Real Monthly Cash Flow Aggregation (Per Bulan)
+  // Real Monthly Cash Flow Aggregation (Per Bulan dalam 1 Tahun: Jan - Des)
   const monthlyMap: Record<string, { monthKey: string; label: string; Pemasukan: number; Pengeluaran: number }> = {};
-  filteredTransactions.forEach((tx) => {
-    const rawDate = tx.date ? tx.date.split('T')[0] : '';
-    if (!rawDate) return;
-    const d = new Date(rawDate);
-    if (isNaN(d.getTime())) return;
-    const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const label = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' }).format(d);
+  for (let m = 0; m < 12; m++) {
+    const monthKey = `${selectedChartYear}-${String(m + 1).padStart(2, '0')}`;
+    const label = new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(
+      new Date(selectedChartYear, m, 1)
+    );
+    monthlyMap[monthKey] = { monthKey, label, Pemasukan: 0, Pengeluaran: 0 };
+  }
 
-    if (!monthlyMap[monthKey]) {
-      monthlyMap[monthKey] = { monthKey, label, Pemasukan: 0, Pengeluaran: 0 };
-    }
+  transactions.forEach((tx) => {
+    const rawDate = tx.date ? tx.date.split('T')[0] : '';
+    if (!rawDate || !rawDate.startsWith(`${selectedChartYear}-`)) return;
+    const monthKey = rawDate.slice(0, 7);
+    if (!monthlyMap[monthKey]) return;
+
     const amt = Number(tx.amount || 0);
     if (tx.category?.type === 'income') {
       monthlyMap[monthKey].Pemasukan += amt;
@@ -606,8 +643,22 @@ export default function DashboardPage() {
                     <XAxis dataKey="label" stroke="#e2e8f0" fontSize={11} tickLine={false} />
                     <YAxis stroke="#e2e8f0" fontSize={11} tickLine={false} width={75} tickFormatter={(val) => { if (val >= 1000000) return `Rp${(val/1000000).toFixed(1)}jt`; if (val >= 1000) return `Rp${(val/1000).toFixed(0)}rb`; return `Rp${val}`; }} />
                     <Tooltip
-                      formatter={(val: any, name: any) => [formatIDR(Number(val)), String(name || '')]}
-                      contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', color: '#fff', fontSize: '12px' }}
+                      content={({ active, payload, label }) => {
+                        if (!active || !payload || payload.length === 0) return null;
+                        const nonZero = payload.filter((entry) => Number(entry.value) > 0);
+                        if (nonZero.length === 0) return null;
+                        return (
+                          <div className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs text-white shadow-lg space-y-1">
+                            <p className="font-semibold text-slate-200 mb-1">{label}</p>
+                            {nonZero.map((entry, idx) => (
+                              <div key={idx} className="flex items-center justify-between gap-4" style={{ color: entry.color }}>
+                                <span>{entry.name} :</span>
+                                <span className="font-semibold">{formatIDR(Number(entry.value))}</span>
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      }}
                     />
                     <Legend verticalAlign="top" height={36} iconType="circle" wrapperStyle={{ fontSize: '11px', paddingBottom: '10px' }} />
                     {uniqueCategories.map((cat, index) => {
@@ -769,27 +820,42 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 p-1">
-            <button
-              onClick={() => setChartTimeframe('daily')}
-              className={`px-3 py-1 text-xs font-semibold rounded-lg transition ${
-                chartTimeframe === 'daily'
-                  ? 'bg-indigo-600 text-white shadow'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Per Tanggal
-            </button>
-            <button
-              onClick={() => setChartTimeframe('monthly')}
-              className={`px-3 py-1 text-xs font-semibold rounded-lg transition ${
-                chartTimeframe === 'monthly'
-                  ? 'bg-indigo-600 text-white shadow'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Per Bulan
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {chartTimeframe === 'monthly' && (
+              <select
+                value={selectedChartYear}
+                onChange={(e) => setSelectedChartYear(Number(e.target.value))}
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                {availableYears.map((yr) => (
+                  <option key={yr} value={yr}>
+                    Tahun {yr}
+                  </option>
+                ))}
+              </select>
+            )}
+            <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 p-1">
+              <button
+                onClick={() => setChartTimeframe('daily')}
+                className={`px-3 py-1 text-xs font-semibold rounded-lg transition ${
+                  chartTimeframe === 'daily'
+                    ? 'bg-indigo-600 text-white shadow'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Per Tanggal
+              </button>
+              <button
+                onClick={() => setChartTimeframe('monthly')}
+                className={`px-3 py-1 text-xs font-semibold rounded-lg transition ${
+                  chartTimeframe === 'monthly'
+                    ? 'bg-indigo-600 text-white shadow'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Per Bulan
+              </button>
+            </div>
           </div>
         </div>
 

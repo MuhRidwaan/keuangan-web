@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Calendar, MapPin, Heart, Edit3, Clock, Sparkles } from 'lucide-react';
+import { Calendar, MapPin, Heart, Edit3, Trash2, Clock, Sparkles } from 'lucide-react';
 import { Wedding, WeddingStats } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
@@ -11,9 +11,10 @@ interface WeddingHeaderProps {
   wedding: Wedding;
   stats: WeddingStats;
   onEditWedding: () => void;
+  onDeleteWedding: () => void;
 }
 
-export const WeddingHeader: React.FC<WeddingHeaderProps> = ({ wedding, stats, onEditWedding }) => {
+export const WeddingHeader: React.FC<WeddingHeaderProps> = ({ wedding, stats, onEditWedding, onDeleteWedding }) => {
   return (
     <div className="relative overflow-hidden rounded-3xl glass-card border border-amber-500/20 bg-gradient-to-br from-amber-500/5 via-rose-500/5 to-emerald-500/5 p-6 md:p-8 transition-all">
       {/* Decorative background glow */}
@@ -73,15 +74,26 @@ export const WeddingHeader: React.FC<WeddingHeaderProps> = ({ wedding, stats, on
             </div>
           </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onEditWedding}
-            className="border-slate-300 dark:border-slate-700 hover:border-amber-500/50 hover:bg-amber-500/10 text-xs"
-          >
-            <Edit3 className="h-3.5 w-3.5 mr-1.5 text-amber-500" />
-            Ubah Info Acara
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onEditWedding}
+              className="border-slate-300 dark:border-slate-700 hover:border-amber-500/50 hover:bg-amber-500/10 text-xs"
+            >
+              <Edit3 className="h-3.5 w-3.5 mr-1.5 text-amber-500" />
+              Ubah Info Acara
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onDeleteWedding}
+              className="border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:border-rose-500 hover:bg-rose-500/10 text-xs"
+            >
+              <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+              Hapus Project
+            </Button>
+          </div>
         </div>
       </div>
     </div>

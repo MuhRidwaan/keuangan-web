@@ -462,7 +462,7 @@ export function getStarterWeddingData(): WeddingOverviewData {
       {
         id: 'tml-5',
         wedding_id: 'demo-wedding-1',
-        title: 'HARI-H: Akad Nikah Khidmat & Resepsi Pernikahan 🎉',
+        title: 'HARI-H: Akad Nikah Khidmat & Resepsi Pernikahan ðŸŽ‰',
         category: 'ceremony',
         event_date: dateStr.slice(0, 10),
         start_time: '08:00',
@@ -505,7 +505,7 @@ function saveLocalWedding(data: WeddingOverviewData): void {
 }
 
 export const weddingApi = {
-  async getWedding(): Promise<WeddingOverviewData> {
+  async getWedding(): Promise<WeddingOverviewData | null> {
     try {
       const res = await apiClient.get('/wedding');
       if (res.data?.data?.wedding) {
@@ -513,16 +513,14 @@ export const weddingApi = {
         saveLocalWedding(liveData);
         return liveData;
       }
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+      return null;
     } catch {
-      // Fallback ke local storage atau starter dataset jika server offline/error
+      // Fallback ke local storage jika server offline/error
+      return loadLocalWedding();
     }
-
-    const cached = loadLocalWedding();
-    if (cached) return cached;
-
-    const starter = getStarterWeddingData();
-    saveLocalWedding(starter);
-    return starter;
   },
 
   async createWedding(payload: {
@@ -534,43 +532,47 @@ export const weddingApi = {
     total_budget?: number;
     notes?: string;
     seed_template?: boolean;
-  }): Promise<WeddingOverviewData> {
-    try {
-      await apiClient.post('/wedding', payload);
-      return await this.getWedding();
-    } catch {
-      const current = (await this.getWedding()).wedding;
-      current.title = payload.title;
-      current.bride_name = payload.bride_name;
-      current.groom_name = payload.groom_name;
-      current.wedding_date = payload.wedding_date;
-      current.venue_name = payload.venue_name;
-      current.total_budget = payload.total_budget || 0;
-      current.notes = payload.notes;
-      const updatedData = { wedding: current, stats: calculateWeddingStats(current) };
-      saveLocalWedding(updatedData);
-      return updatedData;
-    }
+  }): Promise<WeddingOverviewData | null> {
+    await apiClient.post('/wedding', payload);
+    return await this.getWedding();
   },
 
   async updateWedding(wedding: Wedding): Promise<WeddingOverviewData> {
     try {
       await apiClient.put('/wedding', wedding);
-      return await this.getWedding();
+      const live = await this.getWedding();
+      if (live) return live;
     } catch {
-      const updatedData = { wedding, stats: calculateWeddingStats(wedding) };
-      saveLocalWedding(updatedData);
-      return updatedData;
+      // Fallback offline
     }
+    const updatedData = { wedding, stats: calculateWeddingStats(wedding) };
+    saveLocalWedding(updatedData);
+    return updatedData;
+  },
+
+  async deleteWedding(id: string): Promise<WeddingOverviewData | null> {
+    await apiClient.delete(`/wedding/${id}`);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+    return await this.getWedding();
+  },
+
+  async getExistingWedding(): Promise<WeddingOverviewData> {
+    const live = await this.getWedding();
+    if (live) return live;
+    const cached = loadLocalWedding();
+    if (cached) return cached;
+    return getStarterWeddingData();
   },
 
   // --- Checklist ---
   async addChecklist(weddingId: string, item: Omit<WeddingChecklist, 'id' | 'wedding_id'>): Promise<WeddingOverviewData> {
     try {
       await apiClient.post('/wedding/checklists', { ...item, wedding_id: weddingId });
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       const newItem: WeddingChecklist = {
         ...item,
         id: `chk-${Date.now()}`,
@@ -585,9 +587,9 @@ export const weddingApi = {
   async updateChecklist(item: WeddingChecklist): Promise<WeddingOverviewData> {
     try {
       await apiClient.put(`/wedding/checklists/${item.id}`, item);
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       data.wedding.checklists = (data.wedding.checklists || []).map((c) => (c.id === item.id ? item : c));
       saveLocalWedding(data);
       return data;
@@ -597,9 +599,9 @@ export const weddingApi = {
   async deleteChecklist(id: string, weddingId: string): Promise<WeddingOverviewData> {
     try {
       await apiClient.delete(`/wedding/checklists/${id}?wedding_id=${weddingId}`);
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       data.wedding.checklists = (data.wedding.checklists || []).filter((c) => c.id !== id);
       saveLocalWedding(data);
       return data;
@@ -610,9 +612,9 @@ export const weddingApi = {
   async addBudget(weddingId: string, item: Omit<WeddingBudget, 'id' | 'wedding_id'>): Promise<WeddingOverviewData> {
     try {
       await apiClient.post('/wedding/budgets', { ...item, wedding_id: weddingId });
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       const newItem: WeddingBudget = {
         ...item,
         id: `bg-${Date.now()}`,
@@ -627,9 +629,9 @@ export const weddingApi = {
   async updateBudget(item: WeddingBudget): Promise<WeddingOverviewData> {
     try {
       await apiClient.put(`/wedding/budgets/${item.id}`, item);
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       data.wedding.budgets = (data.wedding.budgets || []).map((b) => (b.id === item.id ? item : b));
       saveLocalWedding(data);
       return data;
@@ -639,9 +641,9 @@ export const weddingApi = {
   async deleteBudget(id: string, weddingId: string): Promise<WeddingOverviewData> {
     try {
       await apiClient.delete(`/wedding/budgets/${id}?wedding_id=${weddingId}`);
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       data.wedding.budgets = (data.wedding.budgets || []).filter((b) => b.id !== id);
       saveLocalWedding(data);
       return data;
@@ -652,9 +654,9 @@ export const weddingApi = {
   async addGuest(weddingId: string, item: Omit<WeddingGuest, 'id' | 'wedding_id'>): Promise<WeddingOverviewData> {
     try {
       await apiClient.post('/wedding/guests', { ...item, wedding_id: weddingId });
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       const newItem: WeddingGuest = {
         ...item,
         id: `gst-${Date.now()}`,
@@ -669,9 +671,9 @@ export const weddingApi = {
   async updateGuest(item: WeddingGuest): Promise<WeddingOverviewData> {
     try {
       await apiClient.put(`/wedding/guests/${item.id}`, item);
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       data.wedding.guests = (data.wedding.guests || []).map((g) => (g.id === item.id ? item : g));
       saveLocalWedding(data);
       return data;
@@ -681,9 +683,9 @@ export const weddingApi = {
   async deleteGuest(id: string, weddingId: string): Promise<WeddingOverviewData> {
     try {
       await apiClient.delete(`/wedding/guests/${id}?wedding_id=${weddingId}`);
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       data.wedding.guests = (data.wedding.guests || []).filter((g) => g.id !== id);
       saveLocalWedding(data);
       return data;
@@ -694,9 +696,9 @@ export const weddingApi = {
   async addVendor(weddingId: string, item: Omit<WeddingVendor, 'id' | 'wedding_id'>): Promise<WeddingOverviewData> {
     try {
       await apiClient.post('/wedding/vendors', { ...item, wedding_id: weddingId });
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       const newItem: WeddingVendor = {
         ...item,
         id: `vnd-${Date.now()}`,
@@ -711,9 +713,9 @@ export const weddingApi = {
   async updateVendor(item: WeddingVendor): Promise<WeddingOverviewData> {
     try {
       await apiClient.put(`/wedding/vendors/${item.id}`, item);
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       data.wedding.vendors = (data.wedding.vendors || []).map((v) => (v.id === item.id ? item : v));
       saveLocalWedding(data);
       return data;
@@ -723,9 +725,9 @@ export const weddingApi = {
   async deleteVendor(id: string, weddingId: string): Promise<WeddingOverviewData> {
     try {
       await apiClient.delete(`/wedding/vendors/${id}?wedding_id=${weddingId}`);
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       data.wedding.vendors = (data.wedding.vendors || []).filter((v) => v.id !== id);
       saveLocalWedding(data);
       return data;
@@ -736,9 +738,9 @@ export const weddingApi = {
   async addTimeline(weddingId: string, item: Omit<WeddingTimelineEvent, 'id' | 'wedding_id'>): Promise<WeddingOverviewData> {
     try {
       await apiClient.post('/wedding/timelines', { ...item, wedding_id: weddingId });
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       const newItem: WeddingTimelineEvent = {
         ...item,
         id: `tml-${Date.now()}`,
@@ -753,9 +755,9 @@ export const weddingApi = {
   async updateTimeline(item: WeddingTimelineEvent): Promise<WeddingOverviewData> {
     try {
       await apiClient.put(`/wedding/timelines/${item.id}`, item);
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       data.wedding.timelines = (data.wedding.timelines || []).map((t) => (t.id === item.id ? item : t));
       saveLocalWedding(data);
       return data;
@@ -765,9 +767,9 @@ export const weddingApi = {
   async deleteTimeline(id: string, weddingId: string): Promise<WeddingOverviewData> {
     try {
       await apiClient.delete(`/wedding/timelines/${id}?wedding_id=${weddingId}`);
-      return await this.getWedding();
+      return await this.getExistingWedding();
     } catch {
-      const data = await this.getWedding();
+      const data = await this.getExistingWedding();
       data.wedding.timelines = (data.wedding.timelines || []).filter((t) => t.id !== id);
       saveLocalWedding(data);
       return data;

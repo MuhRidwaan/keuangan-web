@@ -17,29 +17,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('keuangan_theme') as Theme | null;
-    const initialTheme = savedTheme || 'dark';
-    setThemeState(initialTheme);
-    if (initialTheme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    setThemeState('dark');
+    localStorage.setItem('keuangan_theme', 'dark');
+    document.documentElement.classList.add('dark');
     setMounted(true);
   }, []);
 
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
-    localStorage.setItem('keuangan_theme', newTheme);
-    if (newTheme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+  const setTheme = () => {
+    setThemeState('dark');
+    localStorage.setItem('keuangan_theme', 'dark');
+    document.documentElement.classList.add('dark');
   };
 
   const toggleTheme = () => {
-    setTheme(theme === 'dark' ? 'light' : 'dark');
+    setTheme();
   };
 
   if (!mounted) {

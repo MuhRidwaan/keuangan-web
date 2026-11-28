@@ -198,18 +198,20 @@ export default function SettingsPage() {
           </button>
 
           <button
-            onClick={() => setTheme('light')}
-            className={`flex items-center gap-3 p-4 rounded-xl border transition ${
-              theme === 'light'
-                ? 'border-indigo-500 bg-indigo-500/10 text-indigo-600'
-                : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-900'
-            }`}
+            type="button"
+            disabled
+            className="flex items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 dark:border-slate-800 opacity-50 cursor-not-allowed"
           >
-            <Sun className="h-5 w-5 text-amber-500" />
-            <div className="text-left">
-              <p className="font-bold text-sm">Light Mode</p>
-              <p className="text-[11px] text-slate-400">Tampilan Terang Bersih</p>
+            <div className="flex items-center gap-3">
+              <Sun className="h-5 w-5 text-amber-500" />
+              <div className="text-left">
+                <p className="font-bold text-sm">Light Mode</p>
+                <p className="text-[11px] text-slate-400">Sedang dalam pengembangan</p>
+              </div>
             </div>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+              Segera Hadir
+            </span>
           </button>
         </div>
       </Card>
