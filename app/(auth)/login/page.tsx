@@ -53,8 +53,12 @@ export default function LoginPage() {
 
       <Card className="w-full max-w-md relative z-10 glass-card border-slate-800 bg-slate-900/80 p-8 shadow-2xl">
         <div className="flex flex-col items-center text-center mb-8">
-          <div className="h-14 w-14 rounded-2xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/30 mb-4">
-            <PieChart className="h-7 w-7 text-white" />
+          <div className="h-14 w-14 rounded-2xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/30 mb-4 overflow-hidden">
+            <img 
+              src="/finagenda-logo-simple.svg" 
+              alt="FinAgenda Logo" 
+              className="h-10 w-10"
+            />
           </div>
           <h2 className="text-2xl font-extrabold tracking-tight gradient-text">FinAgenda Pro</h2>
           <p className="text-xs text-slate-400 mt-1">Masuk ke akun Anda untuk mengelola keuangan & agenda</p>

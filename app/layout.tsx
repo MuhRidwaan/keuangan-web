@@ -9,6 +9,25 @@ const inter = Inter({ subsets: ['latin'] });
 export const metadata: Metadata = {
   title: 'Finance & Agenda Platform — Modern Keuangan & Jadwal',
   description: 'Kelola keuangan harian, budget bulanan, laporan analisis, agenda bersama, dan tabungan impian dengan mudah.',
+  openGraph: {
+    title: 'FinAgenda Pro - Platform Keuangan & Agenda Modern',
+    description: 'Kelola keuangan harian, budget bulanan, agenda bersama dengan mudah',
+    type: 'website',
+    images: [
+      {
+        url: '/finagenda-logo.svg',
+        width: 512,
+        height: 512,
+        alt: 'FinAgenda Logo',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'FinAgenda Pro - Platform Keuangan & Agenda Modern',
+    description: 'Kelola keuangan harian, budget bulanan, agenda bersama dengan mudah',
+    images: ['/finagenda-logo.svg'],
+  },
 };
 
 export default function RootLayout({

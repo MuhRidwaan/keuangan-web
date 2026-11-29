@@ -69,8 +69,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
       {/* Brand Header */}
       <div className="flex items-center justify-between h-16 px-4 border-b border-slate-200 dark:border-slate-800/80">
         <Link href="/dashboard" className="flex items-center gap-3 overflow-hidden">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-emerald-500 shadow-lg shadow-indigo-500/25">
-            <PieChart className="h-5 w-5 text-white" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl overflow-hidden bg-gradient-to-tr from-indigo-600 via-purple-600 to-emerald-500 shadow-lg shadow-indigo-500/25">
+            <img 
+              src="/finagenda-logo-simple.svg" 
+              alt="FinAgenda Logo" 
+              className="h-8 w-8"
+            />
           </div>
           {!collapsed && (
             <div className="flex flex-col">
