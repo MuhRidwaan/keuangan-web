@@ -29,13 +29,15 @@ import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/components/providers/ToastProvider';
 import { formatIDR, formatDate, getCutOffPeriod } from '@/lib/utils';
 import { apiClient } from '@/lib/api';
-import { Transaction, Category } from '@/lib/types';
+import { Transaction, Category, Wallet } from '@/lib/types';
+import { walletApi } from '@/lib/wallet-api';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 
 export default function TransactionsPage() {
   const { toast } = useToast();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [wallets, setWallets] = useState<Wallet[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -43,6 +45,7 @@ export default function TransactionsPage() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [walletFilter, setWalletFilter] = useState<string>('all');
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -61,6 +64,7 @@ export default function TransactionsPage() {
   // Form State
   const [formData, setFormData] = useState({
     category_id: '',
+    wallet_id: '',
     amount: '',
     date: new Date().toISOString().split('T')[0],
     notes: '',
@@ -79,9 +83,10 @@ export default function TransactionsPage() {
   const fetchInitialData = async () => {
     setLoading(true);
     try {
-      const [txRes, catRes] = await Promise.all([
+      const [txRes, catRes, walletRes] = await Promise.all([
         apiClient.get('/transactions'),
         apiClient.get('/categories'),
+        walletApi.getAll(),
       ]);
       const rawTx = txRes.data?.data;
       setTransactions(Array.isArray(rawTx) ? rawTx : (rawTx?.items || []));
@@ -91,6 +96,13 @@ export default function TransactionsPage() {
       setCategories(fetchedCats);
       if (fetchedCats.length > 0) {
         setFormData((prev) => ({ ...prev, category_id: fetchedCats[0].id }));
+      }
+
+      const fetchedWallets = walletRes.items ?? [];
+      setWallets(fetchedWallets);
+      const defaultWallet = fetchedWallets.find((w: Wallet) => w.is_default) ?? fetchedWallets[0];
+      if (defaultWallet) {
+        setFormData((prev) => ({ ...prev, wallet_id: defaultWallet.id }));
       }
     } catch (err: any) {
       toast('error', 'Gagal memuat data transaksi');
@@ -111,6 +123,7 @@ export default function TransactionsPage() {
     try {
       const payload = {
         category_id: formData.category_id,
+        wallet_id: formData.wallet_id || undefined,
         amount: Number(formData.amount),
         date: formData.date,
         notes: formData.notes,
@@ -183,8 +196,10 @@ export default function TransactionsPage() {
   // Open Modals
   const handleOpenCreateModal = () => {
     setEditingTx(null);
+    const defaultWallet = wallets.find((w) => w.is_default) ?? wallets[0];
     setFormData({
       category_id: categories.length > 0 ? categories[0].id : '',
+      wallet_id: defaultWallet?.id ?? '',
       amount: '',
       date: new Date().toISOString().split('T')[0],
       notes: '',
@@ -196,6 +211,7 @@ export default function TransactionsPage() {
     setEditingTx(tx);
     setFormData({
       category_id: tx.category_id,
+      wallet_id: tx.wallet_id ?? '',
       amount: String(tx.amount),
       date: tx.date ? tx.date.split('T')[0] : new Date().toISOString().split('T')[0],
       notes: tx.notes || '',
@@ -212,6 +228,7 @@ export default function TransactionsPage() {
         String(tx.amount).includes(search);
       const matchCategory = categoryFilter === 'all' || tx.category_id === categoryFilter;
       const matchType = typeFilter === 'all' || tx.category?.type === typeFilter;
+      const matchWallet = walletFilter === 'all' || tx.wallet_id === walletFilter;
 
       let matchDate = true;
       if (tx.date) {
@@ -220,7 +237,7 @@ export default function TransactionsPage() {
         if (endDate && txDateStr > endDate) matchDate = false;
       }
 
-      return matchSearch && matchCategory && matchType && matchDate;
+      return matchSearch && matchCategory && matchType && matchWallet && matchDate;
     })
     .sort((a, b) => {
       if (sortField === 'date') {
@@ -263,6 +280,7 @@ export default function TransactionsPage() {
       : filteredTransactions
     ).map((t) => ({
       Tanggal: formatDate(t.date),
+      Dompet: t.wallet?.name || 'Dompet Utama',
       Kategori: t.category?.name || '-',
       Tipe: t.category?.type === 'income' ? 'Pemasukan' : 'Pengeluaran',
       Jumlah: Number(t.amount),
@@ -300,7 +318,7 @@ export default function TransactionsPage() {
 
       {/* Control Bar: Search, Filters, Multi-Export, Bulk Actions */}
       <Card className="p-4 space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-center">
+        <div className="grid grid-cols-1 md:grid-cols-7 gap-3 items-center">
           {/* Search Input */}
           <div className="md:col-span-2">
             <Input
@@ -345,6 +363,16 @@ export default function TransactionsPage() {
               { value: 'all', label: 'Semua Tipe Kas' },
               { value: 'income', label: 'Pemasukan (+)' },
               { value: 'expense', label: 'Pengeluaran (-)' },
+            ]}
+          />
+
+          {/* Filter Wallet */}
+          <Select
+            value={walletFilter}
+            onChange={(e) => setWalletFilter(e.target.value)}
+            options={[
+              { value: 'all', label: 'Semua Dompet' },
+              ...wallets.map((w) => ({ value: w.id, label: w.name })),
             ]}
           />
 
@@ -422,6 +450,7 @@ export default function TransactionsPage() {
                 </th>
                 <th className="p-3.5">Tanggal</th>
                 <th className="p-3.5">Kategori</th>
+                <th className="p-3.5">Dompet</th>
                 <th className="p-3.5">Catatan</th>
                 <th className="p-3.5 text-right">Nominal</th>
                 <th className="p-3.5 text-center">Aksi</th>
@@ -430,13 +459,13 @@ export default function TransactionsPage() {
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-8 text-slate-400">
+                  <td colSpan={7} className="text-center py-8 text-slate-400">
                     Memuat daftar transaksi...
                   </td>
                 </tr>
               ) : paginatedTransactions.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-8 text-slate-400">
+                  <td colSpan={7} className="text-center py-8 text-slate-400">
                     Belum ada data transaksi yang sesuai filter
                   </td>
                 </tr>
@@ -466,6 +495,18 @@ export default function TransactionsPage() {
                         <Badge variant={isIncome ? 'success' : 'danger'}>
                           {tx.category?.name || 'Umum'}
                         </Badge>
+                      </td>
+                      <td className="p-3.5">
+                        {tx.wallet ? (
+                          <span
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold"
+                            style={{ backgroundColor: `${tx.wallet.color}20`, color: tx.wallet.color }}
+                          >
+                            {tx.wallet.name}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 text-xs">-</span>
+                        )}
                       </td>
                       <td className="p-3.5 text-slate-400 max-w-xs truncate">{tx.notes || '-'}</td>
                       <td
@@ -560,6 +601,16 @@ export default function TransactionsPage() {
               },
             ]}
             required
+          />
+
+          <Select
+            label="Dompet"
+            value={formData.wallet_id}
+            onChange={(e) => setFormData({ ...formData, wallet_id: e.target.value })}
+            options={wallets.map((w) => ({
+              value: w.id,
+              label: `${w.name}${w.is_default ? ' (Utama)' : ''}`,
+            }))}
           />
 
           <Input

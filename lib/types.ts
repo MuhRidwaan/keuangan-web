@@ -29,9 +29,50 @@ export interface Category {
   updated_at?: string;
 }
 
+export type WalletType = 'cash' | 'bank' | 'ewallet' | 'investment' | 'other';
+
+export interface Wallet {
+  id: string;
+  user_id: string;
+  name: string;
+  type: WalletType;
+  initial_balance: number;
+  color: string;
+  icon: string;
+  is_default: boolean;
+  created_at?: string;
+  updated_at?: string;
+  // Computed by API
+  current_balance?: number;
+  total_income?: number;
+  total_expense?: number;
+}
+
+export interface WalletTransfer {
+  id: string;
+  user_id: string;
+  from_wallet_id: string;
+  to_wallet_id: string;
+  from_wallet?: Wallet;
+  to_wallet?: Wallet;
+  amount: number;
+  admin_fee: number;
+  date: string;
+  notes?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface WalletListResponse {
+  items: Wallet[];
+  total_balance: number;
+}
+
 export interface Transaction {
   id: string;
   user_id: string;
+  wallet_id?: string | null;
+  wallet?: Wallet | null;
   category_id: string;
   category?: Category;
   amount: number;

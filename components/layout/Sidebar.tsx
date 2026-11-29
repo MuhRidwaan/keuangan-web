@@ -12,6 +12,7 @@ import {
   Users,
   Settings,
   Wallet,
+  WalletCards,
   LogOut,
   ChevronLeft,
   ChevronRight,
@@ -43,6 +44,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
   const navItems = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Transaksi', href: '/transactions', icon: Receipt },
+    { name: 'Dompet Saya', href: '/wallets', icon: WalletCards },
     { name: 'Budget Bulanan', href: '/budget', icon: Wallet },
     { name: 'Laporan Keuangan', href: '/reports', icon: TrendingUp },
     { name: 'Agenda & Jadwal', href: '/agendas', icon: CalendarDays },
