@@ -83,7 +83,7 @@ export default function ChangelogPage() {
         </div>
         {/* APK Download */}
         <a
-          href="/app-release.apk"
+          href="/finance_agenda_new.apk"
           download="FinAgenda.apk"
           className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold hover:bg-emerald-500/20 transition shrink-0"
         >
@@ -103,7 +103,7 @@ export default function ChangelogPage() {
           <p className="text-xs text-indigo-200 mt-0.5">Tersedia untuk Android — gratis & terus diperbarui</p>
         </div>
         <a
-          href="/app-release.apk"
+          href="/finance_agenda_new.apk"
           download="FinAgenda.apk"
           className="shrink-0 px-4 py-2 rounded-xl bg-white text-indigo-600 text-xs font-bold hover:bg-indigo-50 transition"
         >

@@ -166,7 +166,7 @@ export default function SettingsPage() {
             <p className="text-[11px] text-slate-400">Ukuran file ~53.9 MB • Kompatibel dengan Android 7.0 (Nougat) ke atas</p>
           </div>
 
-          <a href="/app-release.apk" download="FinAgenda.apk" className="shrink-0">
+          <a href="/finance_agenda_new.apk" download="FinAgenda.apk" className="shrink-0">
             <Button variant="primary" size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white">
               <Download className="h-4 w-4 mr-2" /> Download APK Android
             </Button>

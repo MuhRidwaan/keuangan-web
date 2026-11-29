@@ -254,7 +254,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
       {/* Footer / Logout */}
       <div className="p-3 border-t border-slate-200 dark:border-slate-800/80 space-y-1">
         <a
-          href="/app-release.apk"
+          href="/finance_agenda_new.apk"
           download="FinAgenda.apk"
           className={cn(
             'flex items-center gap-3 w-full px-3 py-2.5 rounded-xl font-semibold text-xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition duration-200 border border-emerald-500/20'
