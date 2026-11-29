@@ -9,6 +9,11 @@ const inter = Inter({ subsets: ['latin'] });
 export const metadata: Metadata = {
   title: 'Finance & Agenda Platform — Modern Keuangan & Jadwal',
   description: 'Kelola keuangan harian, budget bulanan, laporan analisis, agenda bersama, dan tabungan impian dengan mudah.',
+  metadataBase: new URL('http://localhost:3000'),
+  icons: {
+    icon: '/finagenda-logo-simple.svg',
+    apple: '/finagenda-logo-simple.svg',
+  },
   openGraph: {
     title: 'FinAgenda Pro - Platform Keuangan & Agenda Modern',
     description: 'Kelola keuangan harian, budget bulanan, agenda bersama dengan mudah',
