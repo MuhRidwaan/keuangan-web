@@ -22,9 +22,12 @@ import {
   FileSpreadsheet,
   Smartphone,
   HeartHandshake,
+  Bell,
+  History,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/auth';
+import { apiClient } from '@/lib/api';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -34,12 +37,31 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => {
   const pathname = usePathname();
   const [reportsSubmenuOpen, setReportsSubmenuOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     if (pathname?.startsWith('/reports')) {
       setReportsSubmenuOpen(true);
     }
   }, [pathname]);
+
+  const fetchUnreadCount = async () => {
+    try {
+      const res = await apiClient.get('/notifications');
+      if (res.data?.data) {
+        const count = (res.data.data as Array<{is_read: boolean}>).filter(n => !n.is_read).length;
+        setUnreadCount(count);
+      }
+    } catch {
+      // silent fail
+    }
+  };
+
+  useEffect(() => {
+    fetchUnreadCount();
+    const interval = setInterval(fetchUnreadCount, 30_000);
+    return () => clearInterval(interval);
+  }, []);
 
   const navItems = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -51,6 +73,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
     { name: 'Wedding Planner', href: '/wedding', icon: HeartHandshake },
     { name: 'Tabungan Bersama', href: '/savings', icon: Landmark },
     { name: 'Pusat Kontak', href: '/contacts', icon: Users },
+    { name: 'Notifikasi', href: '/notifications', icon: Bell },
+    { name: 'Changelog', href: '/changelog', icon: History },
     { name: 'Pengaturan', href: '/settings', icon: Settings },
   ];
 
@@ -179,6 +203,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
 
           const isActive = pathname === item.href || (item.href !== '/reports' && pathname?.startsWith(`${item.href}/`));
           const Icon = item.icon;
+          const isNotifications = item.href === '/notifications';
+          const badgeText = unreadCount > 99 ? '99+' : String(unreadCount);
 
           return (
             <Link
@@ -192,13 +218,34 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
               )}
               title={collapsed ? item.name : undefined}
             >
-              <Icon
-                className={cn(
-                  'h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110',
-                  isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400 group-hover:text-indigo-500'
-                )}
-              />
+              {isNotifications ? (
+                <span className="relative shrink-0">
+                  <Icon
+                    className={cn(
+                      'h-5 w-5 transition-transform duration-200 group-hover:scale-110',
+                      isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400 group-hover:text-indigo-500'
+                    )}
+                  />
+                  {collapsed && unreadCount >= 1 && (
+                    <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[9px] font-bold rounded-full px-1 py-0.5 min-w-[16px] text-center leading-none">
+                      {badgeText}
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <Icon
+                  className={cn(
+                    'h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110',
+                    isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400 group-hover:text-indigo-500'
+                  )}
+                />
+              )}
               {!collapsed && <span>{item.name}</span>}
+              {!collapsed && isNotifications && unreadCount >= 1 && (
+                <span className="ml-auto bg-rose-500 text-white text-[9px] font-bold rounded-full px-1 py-0.5 min-w-[16px] text-center">
+                  {badgeText}
+                </span>
+              )}
             </Link>
           );
         })}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Bell, User as UserIcon, LogOut, ShieldCheck, Menu } from 'lucide-react';
 import { auth } from '@/lib/auth';
 import { User, Notification } from '@/lib/types';
@@ -92,7 +93,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
                 {notifications.length === 0 ? (
                   <p className="text-xs text-center py-6 text-slate-400">Belum ada notifikasi baru</p>
                 ) : (
-                  notifications.map((n) => (
+                  notifications.slice(0, 5).map((n) => (
                     <div
                       key={n.id}
                       onClick={() => markAsRead(n.id)}
@@ -105,6 +106,15 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
                     </div>
                   ))
                 )}
+              </div>
+              <div className="pt-2 mt-1 border-t border-slate-200 dark:border-slate-800">
+                <Link
+                  href="/notifications"
+                  onClick={() => setShowNotifDropdown(false)}
+                  className="flex items-center justify-center w-full px-3 py-2 rounded-xl text-xs font-semibold text-indigo-500 hover:bg-indigo-500/10 transition"
+                >
+                  Lihat semua notifikasi
+                </Link>
               </div>
             </div>
           )}
